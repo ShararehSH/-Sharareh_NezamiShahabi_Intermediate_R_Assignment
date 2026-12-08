@@ -1,0 +1,276 @@
+---
+title: "R Assignment"
+author: "Sharareh Nezami Shahabi"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(plotly)
+library(glue)
+```
+
+### Q1
+
+```{r}
+board_games <- read_csv("https://mac-stat.github.io/data/boardgamegeeks.csv")
+```
+
+### Q2
+
+```{r}
+board_games_final <- board_games %>%
+  select(name, year_published, game_weight, mean_rating,
+         num_ratings, min_players, max_players, mfg_playtime)
+```
+
+### Q3
+
+```{r}
+board_games_final %>%
+  count(year_published) %>%
+  arrange(year_published)
+```
+
+```{r}
+board_games_final %>%
+  filter(year_published <= 0) %>%
+  select(name, year_published)
+```
+
+```{r}
+board_games_final %>%
+  count(year_published) %>%
+  arrange(desc(year_published))
+```
+
+```{r}
+board_games_final <- board_games_final %>%
+  mutate(year_published_fixed = na_if(year_published, 0))
+```
+
+Negative publication years were kept because they represent ancient games, while zero values were replaced with NA because they appear to represent unknown publication years.
+
+### Q4
+
+```{r}
+mean(board_games_final$mean_rating, na.rm = TRUE)
+```
+
+```{r}
+top_five <- board_games_final %>%
+  arrange(desc(game_weight)) %>%
+  head(5)
+
+top_five %>%
+  select(name, game_weight, mean_rating)
+```
+
+```{r}
+mean(top_five$mean_rating, na.rm = TRUE)
+```
+
+The average rating of all board games was 6.87, while the five most complex games had an average rating of 8.41. This shows that the five most complex games had a higher average rating compared to the overall dataset. result does not surprise me because complex games may be more challenging and engaging for experienced players. \### Q5
+
+@fig-complexity shows the relationship between game complexity and average rating.
+
+```{r}
+#| label: fig-complexity
+#| fig-cap: "Game complexity and average rating"
+#| warning: false
+#| echo: true
+
+p <- ggplot(board_games_final, aes(x = game_weight, y = mean_rating)) +
+  geom_point(color = "blue", alpha = 0.4) +
+  labs(x = "Game Complexity", y = "Average Rating") +
+  theme_minimal()
+
+ggplotly(p)
+```
+
+The graph shows that more complex games tend to have higher ratings. However, not all complex games have high ratings, which suggests that other factors may also affect game ratings.
+
+### Q6
+
+```{r}
+roll_dice <- function(d = 20, num_rolls = 1) {
+  sample(1:d, size = num_rolls, replace = TRUE)
+}
+
+roll_dice()
+roll_dice(d = 10, num_rolls = 2)
+```
+
+```{r}
+roll_dice <- function(d = 20, num_rolls = 1) {
+  
+  if (d <= 0 || num_rolls <= 0 ||
+      d %% 1 != 0 || num_rolls %% 1 != 0) {
+    stop("Inputs must be positive integers.")
+  }
+  
+  results <- sample(1:d, size = num_rolls, replace = TRUE)
+  
+  if (num_rolls == 1) {
+    glue("You rolled a d{d} die: {results}.")
+  } else {
+    glue("You rolled {num_rolls} d{d} dice: {paste(results, collapse = ', ')}. Sum: {sum(results)}.")
+  }
+}
+
+roll_dice()
+roll_dice(d = 10, num_rolls = 2)
+
+# Testing invalid inputs
+# roll_dice(d = 0)
+# roll_dice(num_rolls = -2)
+```
+
+### Q7
+
+```{r}
+num_sols <- function(a, b, c) {
+  D <- b^2 - 4*a*c
+
+  if (D < 0) {
+    "No real solutions"
+  } else if (D == 0) {
+    "One real solution"
+  } else {
+    "Two real solutions"
+  }
+}
+
+num_sols(1, 2, 3)
+num_sols(1, 2, 1)
+num_sols(1, 5, 6)
+```
+
+```{r}
+quad_solve <- function(a, b, c) {
+  if (a == 0) {
+    stop("a cannot be zero")
+  }
+
+  D <- b^2 - 4*a*c
+
+  if (D < 0) {
+    "No real solutions"
+  } else if (D == 0) {
+    -b / (2*a)
+  } else {
+    c((-b + sqrt(D))/(2*a), (-b - sqrt(D))/(2*a))
+  }
+}
+
+quad_solve(1, 2, 3)
+quad_solve(1, 2, 1)
+quad_solve(1, 5, 6)
+```
+
+### Q8
+
+```{r}
+n <- 37
+steps <- 0
+
+while (n != 1) {
+  if (n %% 2 == 0) {
+    n <- n / 2
+  } else {
+    n <- 3*n + 1
+  }
+  steps <- steps + 1
+}
+
+steps
+```
+
+```{r}
+collatz_steps <- function(n) {
+  steps <- 0
+  sequence <- n
+
+  while (n != 1) {
+    if (n %% 2 == 0) {
+      n <- n / 2
+    } else {
+      n <- 3*n + 1
+    }
+
+    steps <- steps + 1
+    sequence <- c(sequence, n)
+  }
+
+  list(steps = steps, sequence = sequence)
+}
+
+collatz_steps(37)
+```
+
+### Q9
+
+```{r}
+scores <- data.frame(
+  Math = c(88, 92, 76, 81, 95),
+  English = c(91, 85, 79, 88, 90),
+  History = c(84, 89, 90, 75, 92),
+  Science = c(90, 94, 80, 85, 88)
+)
+
+rownames(scores) <- c("Alice", "Bob", "Charlie", "David", "Eva")
+```
+
+```{r}
+apply(scores, 1, mean)
+```
+
+```{r}
+apply(scores, 2, mean)
+```
+
+### Q10
+
+```{r}
+average_all <- function(x, y, z) {
+  combined <- c(x, y, z)
+  clean <- na.omit(combined)
+
+  if (length(clean) == 0)
+    stop("No valid numbers!")
+
+  total <- sum(clean)
+  n <- length(x + y + z)
+
+  mean_val <- total / n
+  return(mean_val)
+}
+
+x <- c(1, 2, 3, NA)
+y <- c(4, 5, NA)
+z <- c(6, 7, 8)
+
+mean(1:8)
+average_all(x, y, z)
+```
+
+```{r}
+average_all <- function(x, y, z) {
+  combined <- c(x, y, z)
+  clean <- na.omit(combined)
+
+  if (length(clean) == 0)
+    stop("No valid numbers!")
+
+  total <- sum(clean)
+  n <- length(clean)
+
+  mean_val <- total / n
+  return(mean_val)
+}
+
+average_all(x, y, z)
+```
+
+I used debugonce() to go through the function step by step. The error was in length(x + y + z) because it added vectors of different lengths instead of counting the valid values. This caused a warning and returned an incorrect mean of 9. I replaced it with length(clean) to count the observations after removing missing values. The function then returned the correct mean of 4.5.
